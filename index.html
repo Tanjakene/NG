@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Интерактивный квиз и словарик о русском Новом годе для изучающих русский язык (A2–B2)">
+<title>Новый год в России — квиз и словарик</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#081634; --bg2:#123061;
+  --card:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.16);
+  --gold:#ffd166; --red:#ef476f; --ice:#8fd3ff; --green:#06d6a0;
+  --text:#f4f7ff; --muted:#b8c4e0;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Nunito','Segoe UI',system-ui,sans-serif;
+  background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 60%,#0d2145 100%);
+  background-attachment:fixed;
+  color:var(--text);min-height:100vh;overflow-x:hidden;
+}
+.hidden{display:none!important}
+
+/* ---------- СНЕГ ---------- */
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;transition:opacity .8s}
+#snow.off{opacity:0}
+.flake{position:absolute;top:-10vh;color:#fff;text-shadow:0 0 6px rgba(255,255,255,.5);animation:fall linear infinite}
+@keyframes fall{
+  0%{transform:translateY(-10vh) translateX(0) rotate(0)}
+  50%{transform:translateY(50vh) translateX(25px) rotate(180deg)}
+  100%{transform:translateY(112vh) translateX(-15px) rotate(360deg)}
+}
+
+/* ---------- ШАПКА ---------- */
+header{position:relative;z-index:1;text-align:center;padding:56px 16px 24px}
+.tree{font-size:64px;display:inline-block;animation:sway 3s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,209,102,.55))}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+h1{font-size:clamp(1.9rem,5vw,3.2rem);font-weight:900;letter-spacing:.5px;
+  background:linear-gradient(90deg,#fff,var(--gold),#fff);background-size:200%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:200%}}
+.subtitle{color:var(--muted);margin-top:10px;font-size:1.05rem}
+.legend{margin-top:14px;display:inline-block;background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:8px 18px;font-size:.9rem;color:var(--muted)}
+
+/* подчёркивание B2 */
+.b2u{text-decoration:underline wavy var(--gold);text-decoration-thickness:2px;text-underline-offset:5px}
+
+/* ---------- ВКЛАДКИ ---------- */
+.tabs{position:relative;z-index:1;display:flex;justify-content:center;gap:12px;margin:26px 0;flex-wrap:wrap}
+.tab{font:inherit;font-weight:800;font-size:1.05rem;color:var(--text);background:var(--card);
+  border:1px solid var(--line);border-radius:999px;padding:12px 30px;cursor:pointer;transition:.25s}
+.tab:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.tab.active{background:linear-gradient(135deg,var(--gold),#ffb347);color:#232323;border-color:transparent}
+main{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 16px 40px}
+.panel{display:none;animation:fadeUp .45s ease}
+.panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px;backdrop-filter:blur(8px)}
+
+/* ---------- КВИЗ ---------- */
+.quiz-card{max-width:720px;margin:0 auto;text-align:center}
+.quiz-card h2{margin-bottom:10px}
+.quiz-card p{color:var(--muted);margin-bottom:18px}
+.btn{font:inherit;font-weight:800;font-size:1.05rem;color:#232323;background:linear-gradient(135deg,var(--gold),#ffb347);
+  border:none;border-radius:999px;padding:13px 34px;cursor:pointer;transition:.2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(255,209,102,.35)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.quiz-top{display:flex;justify-content:space-between;font-weight:800;margin-bottom:14px;color:var(--muted)}
+#q-score.pop{animation:pop .4s ease}
+@keyframes pop{50%{transform:scale(1.45);color:var(--gold)}}
+.progress{height:12px;background:rgba(255,255,255,.12);border-radius:999px;margin-bottom:26px;position:relative}
+#progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:999px;transition:width .5s ease;position:relative}
+.ptree{position:absolute;right:-12px;top:-16px;font-size:20px}
+#q-text{font-size:1.3rem;font-weight:800;margin-bottom:20px;line-height:1.4}
+.options{display:grid;gap:12px;text-align:left}
+.option{font:inherit;font-size:1rem;font-weight:600;color:var(--text);background:rgba(255,255,255,.06);
+  border:1px solid var(--line);border-radius:14px;padding:14px 18px;cursor:pointer;transition:.2s}
+.option:hover:not(:disabled){transform:translateX(8px);border-color:var(--gold);background:rgba(255,209,102,.12)}
+.option.correct{background:rgba(6,214,160,.22)!important;border-color:var(--green)!important}
+.option.wrong{background:rgba(239,71,111,.22)!important;border-color:var(--red)!important;animation:shake .4s}
+.option:disabled{cursor:default}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#explain{margin-top:20px;border-radius:14px;padding:16px 18px;text-align:left;line-height:1.55;font-size:.98rem}
+.ex-good{background:rgba(6,214,160,.12);border:1px solid rgba(6,214,160,.45)}
+.ex-bad{background:rgba(239,71,111,.12);border:1px solid rgba(239,71,111,.45)}
+#next-btn{margin-top:20px}
+.result-emoji{font-size:72px;animation:bounce 1s ease infinite}
+@keyframes bounce{50%{transform:translateY(-12px)}}
+.result-score{font-size:2.6rem;font-weight:900;color:var(--gold);margin:10px 0}
+
+/* ---------- СЛОВАРИК ---------- */
+.dict-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+#search{flex:1;min-width:220px;font:inherit;font-size:1rem;color:var(--text);background:var(--card);
+  border:1px solid var(--line);border-radius:999px;padding:12px 20px;outline:none}
+#search:focus{border-color:var(--gold)}
+.fbtn{font:inherit;font-weight:700;color:var(--text);background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:9px 18px;cursor:pointer;transition:.2s}
+.fbtn.active{background:var(--gold);color:#232323;border-color:transparent}
+#word-count{width:100%;color:var(--muted);font-size:.9rem;margin-bottom:6px}
+.hint{color:var(--muted);font-size:.9rem;margin:10px 0 18px}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.word-card{height:210px;perspective:1000px;cursor:pointer;outline:none}
+.word-card:focus-visible{outline:2px solid var(--gold);border-radius:18px}
+.card-inner{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.word-card.flipped .card-inner{transform:rotateY(180deg)}
+.card-front,.card-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  border-radius:18px;padding:18px;text-align:center;border:1px solid var(--line)}
+.card-front{background:rgba(255,255,255,.07)}
+.word-card:hover .card-front{background:rgba(255,255,255,.12)}
+.card-back{background:rgba(255,209,102,.1);transform:rotateY(180deg)}
+.word-card.lvl-B2 .card-front{border-color:rgba(255,209,102,.5)}
+.wc-emoji{font-size:34px}
+.wc-word{font-size:1.25rem;font-weight:800}
+.wc-word-sm{font-size:1.05rem;color:var(--gold)}
+.wc-pos{color:var(--muted);font-size:.8rem;font-style:italic}
+.wc-tap{color:var(--muted);font-size:.75rem;opacity:.7;margin-top:4px}
+.wc-ru{font-size:.95rem;line-height:1.45}
+.wc-en{font-size:.85rem;color:var(--ice);font-style:italic;line-height:1.4}
+.wc-badge{position:absolute;top:10px;right:12px;font-size:.72rem;font-weight:900;padding:3px 10px;border-radius:999px;color:#232323}
+.badge-A2{background:var(--green)} .badge-B1{background:var(--ice)} .badge-B2{background:var(--gold)}
+
+/* ---------- ПОЗДРАВЛЕНИЯ ---------- */
+footer{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:10px 16px 70px;text-align:center}
+footer h3{margin-bottom:18px}
+.phrases{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.phrase{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;transition:.25s}
+.phrase:hover{transform:translateY(-4px);border-color:var(--gold)}
+.phrase b{display:block;margin-bottom:6px}
+.phrase span{color:var(--muted);font-size:.88rem}
+.credit{margin-top:34px;color:var(--muted);font-size:.85rem;opacity:.7}
+
+/* ---------- КОНФЕТТИ И КНОПКА СНЕГА ---------- */
+.confetti{position:fixed;top:-18px;width:10px;height:14px;border-radius:2px;z-index:50;pointer-events:none;animation:confFall linear forwards}
+@keyframes confFall{to{transform:translateY(106vh) rotate(720deg);opacity:.5}}
+#snow-toggle{position:fixed;bottom:18px;right:18px;z-index:60;font:inherit;font-size:1rem;
+  background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div id="snow"></div>
+
+<header>
+  <span class="tree">🎄</span>
+  <h1>Новый год в России</h1>
+  <p class="subtitle">Интерактивный квиз и словарик для тех, кто изучает русский язык</p>
+  <div class="legend">✨ Слова уровня <b style="color:var(--gold)">B2</b> подчёркнуты золотой волной</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="quiz">🎯 Квиз</button>
+  <button class="tab" data-tab="dict">📚 Словарик</button>
+</nav>
+
+<main>
+  <!-- ================= КВИЗ ================= -->
+  <section id="quiz-panel" class="panel active">
+    <div id="quiz-start" class="card quiz-card">
+      <h2>🎯 Проверьте себя!</h2>
+      <p>12 вопросов об истории и традициях русского Нового года: от Петра I до салата оливье. После каждого ответа — пояснение.</p>
+      <button id="start-btn" class="btn">Начать квиз 🚀</button>
+    </div>
+
+    <div id="quiz-game" class="card quiz-card hidden">
+      <div class="quiz-top"><span id="q-number"></span><span id="q-score">⭐ 0</span></div>
+      <div class="progress"><div id="progress-fill"><span class="ptree">🎄</span></div></div>
+      <h3 id="q-text"></h3>
+      <div class="options" id="options"></div>
+      <div id="explain" class="hidden"></div>
+      <button id="next-btn" class="btn hidden">Дальше →</button>
+    </div>
+
+    <div id="quiz-result" class="card quiz-card hidden">
+      <div class="result-emoji" id="result-emoji">🏆</div>
+      <div class="result-score" id="result-score"></div>
+      <p id="result-msg" style="font-size:1.15rem"></p>
+      <button id="retry-btn" class="btn">Пройти ещё раз 🔄</button>
+      <button id="to-dict-btn" class="btn ghost" style="margin-left:10px">Открыть словарик 📚</button>
+    </div>
+  </section>
+
+  <!-- ================= СЛОВАРИК ================= -->
+  <section id="dict-panel" class="panel">
+    <div class="dict-controls">
+      <input id="search" type="text" placeholder="🔍 Поиск слова…">
+      <button class="fbtn active" data-level="all">Все</button>
+      <button class="fbtn" data-level="A2">A2</button>
+      <button class="fbtn" data-level="B1">B1</button>
+      <button class="fbtn" data-level="B2">B2</button>
+    </div>
+    <div id="word-count"></div>
+    <p class="hint">💡 Нажмите на карточку, чтобы перевернуть её</p>
+    <div class="cards-grid" id="cards"></div>
+  </section>
+</main>
+
+<footer>
+  <h3>🥂 Полезные фразы</h3>
+  <div class="phrases">
+    <div class="phrase"><b>С Новым годом! С новым счастьем!</b><span>Happy New Year! / New happiness!</span></div>
+    <div class="phrase"><b>Пусть новый год будет лучше старого!</b><span>May the new year be better than the old one!</span></div>
+    <div class="phrase"><b>Желаю счастья, здоровья и успехов!</b><span>Wishing you happiness, health and success!</span></div>
+    <div class="phrase"><b>Пусть все желания сбудутся!</b><span>May all your wishes come true!</span></div>
+  </div>
+  <p class="credit">Сделано по материалам презентации «Новый год в России: история и традиции» ❄</p>
+</footer>
+
+<button id="snow-toggle">❄ Снег: вкл</button>
+
+<script>
+/* ================= СНЕГ ================= */
+const snowBox = document.getElementById('snow');
+for (let i = 0; i < 45; i++) {
+  const f = document.createElement('span');
+  f.className = 'flake';
+  f.textContent = Math.random() > 0.6 ? '❅' : '❄';
+  f.style.left = Math.random() * 100 + 'vw';
+  f.style.fontSize = (9 + Math.random() * 14) + 'px';
+  f.style.opacity = (0.3 + Math.random() * 0.7).toFixed(2);
+  f.style.animationDuration = (7 + Math.random() * 13) + 's';
+  f.style.animationDelay = (-Math.random() * 18) + 's';
+  snowBox.appendChild(f);
+}
+const snowToggle = document.getElementById('snow-toggle');
+let snowOn = true;
+snowToggle.addEventListener('click', () => {
+  snowOn = !snowOn;
+  snowBox.classList.toggle('off', !snowOn);
+  snowToggle.textContent = snowOn ? '❄ Снег: вкл' : '❄ Снег: выкл';
+});
+
+/* ================= ВКЛАДКИ ================= */
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.getElementById('quiz-panel').classList.toggle('active', name === 'quiz');
+  document.getElementById('dict-panel').classList.toggle('active', name === 'dict');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+/* ================= ДАННЫЕ КВИЗА ================= */
+const QUESTIONS = [
+  {q:'Какие праздники были главными зимними праздниками в России до революции?',
+   o:[['Новый год',0],['Рождественские праздники — от Рождества до Крещения',1],['Масленица',0],['Пасха',0]],
+   ex:'Главные зимние праздники — рождественские: от Рождества (25 декабря по старому стилю) до Крещения (6 января). Новый год был только частью этих торжеств.'},
+  {q:'Что приказал Пётр I в 1700 году?',
+   o:[['Ставить ёлку в каждом доме',0],['Украшать улицы сосновыми и еловыми ветками',1],['Дарить детям подарки',0],['Печь пряники к празднику',0]],
+   ex:'В 1700 году Пётр I приказал украшать улицы сосновыми и еловыми ветками. А обычай ставить ёлку появился позже — в середине XIX века.'},
+  {q:'Как крестьяне долго называли Новый год?',
+   o:[['«Народный праздник»',0],['«Барская забава»',1],['«Зимние Святки»',0],['«Ёлки-палки»',0]],
+   ex:'Крестьяне называли Новый год «барская забава» — развлечение господ — и долго не принимали этот праздник.'},
+  {q:'В каком году Рождество убрали из официального календаря праздников?',
+   o:[['В 1917 году',0],['В 1927 году',1],['В 1935 году',0],['В 1948 году',0]],
+   ex:'В 1927 году Рождество убрали из календаря, а Новый год назвали «буржуазным праздником». Но люди всё равно ставили ёлку дома!'},
+  {q:'Что опубликовала газета «Правда» 28 декабря 1935 года?',
+   o:[['Статью «Давайте организуем к Новому году детям хорошую ёлку!»',1],['Указ о запрете ёлок',0],['Рецепт салата оливье',0],['Первое письмо Деду Морозу',0]],
+   ex:'После этой статьи до Нового года оставалось всего 3 дня, но к 31 декабря ёлки были уже везде!'},
+  {q:'Что стали ставить на ёлку вместо рождественской звезды?',
+   o:[['Красную пятиконечную звезду',1],['Золотой шар',0],['Герб СССР',0],['Колокольчик',0]],
+   ex:'Рождественскую звезду заменила красная пятиконечная звезда, а вместо свечей появились игрушки-танки, тракторы и самолёты.'},
+  {q:'Когда 1 января стало нерабочим днём?',
+   o:[['В 1935 году',0],['В 1937 году',0],['В 1948 году',1],['В 1961 году',0]],
+   ex:'В 1948 году 1 января стало нерабочим днём. К этому времени Новый год уже «занял место» Рождества.'},
+  {q:'Где живёт главный Дед Мороз России?',
+   o:[['В Москве, в Кремле',0],['В Великом Устюге',1],['В Санкт-Петербурге',0],['На Байкале',0]],
+   ex:'Дед Мороз живёт в городе Великий Устюг (Вологодская область), в деревянном тереме. К нему можно приехать в гости или написать письмо.'},
+  {q:'Почему день рождения Деда Мороза отмечают 18 ноября?',
+   o:[['В этот день начинается настоящая зима',1],['В этот день выпал первый снег',0],['Это день рождения Петра I',0],['В этот день самая длинная ночь',0]],
+   ex:'Эту дату выбрали дети: 18 ноября в России начинается настоящая зима.'},
+  {q:'Какого цвета шуба у традиционного Деда Мороза (по традиции XIX века)?',
+   o:[['Всегда красная',0],['Синяя или белая',1],['Зелёная',0],['Фиолетовая',0]],
+   ex:'По традиции Дед Мороз носит синюю или белую шубу с серебряными звёздами. Красная шуба — это Санта-Клаус!'},
+  {q:'Какие два салата обязательно стоят на новогоднем столе?',
+   o:[['Оливье и селёдка «под шубой»',1],['Винегрет и «Мимоза»',0],['«Цезарь» и «Греческий»',0],['Оливье и винегрет',0]],
+   ex:'Оливье и селёдка «под шубой» — обязательные салаты. А ещё мандарины и шампанское!'},
+  {q:'Какая примета на Новый год — ПЛОХАЯ?',
+   o:[['Встретить праздник с гостями',0],['Брать деньги в долг или отдавать долги',1],['Богатый стол',0],['Мороз и небольшой снег',0]],
+   ex:'Брать деньги в долг или отдавать долги — плохая примета: год будет неприбыльным. Богатый стол, мороз и гости — наоборот, к счастью!'}
+];
+
+/* ================= ЛОГИКА КВИЗА ================= */
+let order = [], idx = 0, score = 0, answered = false;
+const startBox = document.getElementById('quiz-start');
+const gameBox = document.getElementById('quiz-game');
+const resultBox = document.getElementById('quiz-result');
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function startQuiz(){
+  order = shuffle(QUESTIONS.slice());
+  idx = 0; score = 0;
+  document.getElementById('q-score').textContent = '⭐ 0';
+  startBox.classList.add('hidden');
+  resultBox.classList.add('hidden');
+  gameBox.classList.remove('hidden');
+  renderQuestion();
+}
+document.getElementById('start-btn').addEventListener('click', startQuiz);
+document.getElementById('retry-btn').addEventListener('click', startQuiz);
+document.getElementById('to-dict-btn').addEventListener('click', () => switchTab('dict'));
+
+function renderQuestion(){
+  answered = false;
+  const item = order[idx];
+  document.getElementById('q-number').textContent = `Вопрос ${idx+1} из ${order.length}`;
+  document.getElementById('q-text').textContent = item.q;
+  document.getElementById('progress-fill').style.width = (idx / order.length * 100) + '%';
+  const optsBox = document.getElementById('options');
+  optsBox.innerHTML = '';
+  shuffle(item.o.slice()).forEach(([text, ok]) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    b.textContent = text;
+    b.dataset.ok = ok;
+    b.addEventListener('click', () => selectOption(b));
+    optsBox.appendChild(b);
+  });
+  document.getElementById('explain').classList.add('hidden');
+  document.getElementById('next-btn').classList.add('hidden');
+}
+
+function selectOption(btn){
+  if (answered) return;
+  answered = true;
+  const isCorrect = btn.dataset.ok === '1';
+  document.querySelectorAll('.option').forEach(o => {
+    o.disabled = true;
+    if (o.dataset.ok === '1') o.classList.add('correct');
+  });
+  if (isCorrect) {
+    score++;
+    const s = document.getElementById('q-score');
+    s.textContent = '⭐ ' + score;
+    s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop');
+  } else {
+    btn.classList.add('wrong');
+  }
+  const ex = document.getElementById('explain');
+  ex.className = isCorrect ? 'ex-good' : 'ex-bad';
+  ex.innerHTML = `<strong>${isCorrect ? '✅ Правильно!' : '❌ Неправильно.'}</strong><br>${order[idx].ex}`;
+  ex.classList.remove('hidden');
+  const next = document.getElementById('next-btn');
+  next.textContent = (idx === order.length - 1) ? 'Результаты 🏁' : 'Дальше →';
+  next.classList.remove('hidden');
+}
+document.getElementById('next-btn').addEventListener('click', () => {
+  idx++;
+  if (idx < order.length) renderQuestion(); else showResult();
+});
+
+function showResult(){
+  gameBox.classList.add('hidden');
+  resultBox.classList.remove('hidden');
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('result-score').textContent = `${score} / ${order.length}`;
+  let emo, msg;
+  if (score >= 10)      { emo = '🏆'; msg = 'Великолепно! Вы настоящий эксперт по русскому Новому году!'; }
+  else if (score >= 7)  { emo = '🎄'; msg = 'Очень хорошо! Вы много знаете о русском Новом годе.'; }
+  else if (score >= 4)  { emo = '⛄'; msg = 'Неплохо! Загляните в словарик и попробуйте ещё раз.'; }
+  else                  { emo = '🎅'; msg = 'Ёлки-палки! Начните с самого начала — у вас всё получится!'; }
+  document.getElementById('result-emoji').textContent = emo;
+  document.getElementById('result-msg').textContent = msg;
+  if (score >= 7) confetti();
+}
+
+function confetti(){
+  const colors = ['#ffd166','#ef476f','#06d6a0','#8fd3ff','#ffffff'];
+  for (let i = 0; i < 90; i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random()*100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (2.5 + Math.random()*2) + 's';
+    c.style.animationDelay = (Math.random()*0.6) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5500);
+  }
+}
+
+/* ================= СЛОВАРИК ================= */
+const WORDS = [
+ {w:'дворяне', level:'B2', pos:'мн. ч.', emoji:'🎩', ru:'привилегированный класс в старой России', en:'nobility, nobles'},
+ {w:'купцы', level:'B2', pos:'мн. ч.', emoji:'💰', ru:'богатые торговцы', en:'merchants'},
+ {w:'маскарад', level:'B2', pos:'сущ.', emoji:'🎭', ru:'праздник в костюмах и масках', en:'masquerade, costume party'},
+ {w:'кабак', level:'B2', pos:'сущ.', emoji:'🍺', ru:'старый трактир', en:'tavern, pub'},
+ {w:'пряник', level:'B1', pos:'сущ.', emoji:'🍪', ru:'сладкое печенье с мёдом и специями', en:'gingerbread'},
+ {w:'забава', level:'B2', pos:'сущ.', emoji:'🎈', ru:'развлечение', en:'fun, amusement'},
+ {w:'Святки', level:'B2', pos:'мн. ч.', emoji:'🕯️', ru:'народные зимние праздники с песнями, играми и гаданиями', en:'Christmastide (folk winter holidays)'},
+ {w:'гадание', level:'B2', pos:'сущ.', emoji:'🔮', ru:'попытка узнать будущее', en:'fortune-telling'},
+ {w:'базар', level:'B1', pos:'сущ.', emoji:'🧺', ru:'рынок', en:'bazaar, market'},
+ {w:'буржуазный', level:'B2', pos:'прил.', emoji:'🧐', ru:'«нетрудовой» — так советская пропаганда называла старые праздники', en:'bourgeois'},
+ {w:'суровый', level:'B2', pos:'прил.', emoji:'🥶', ru:'очень строгий, жёсткий', en:'stern, harsh'},
+ {w:'собирательный образ', level:'B2', pos:'словосоч.', emoji:'🧩', ru:'образ, составленный из черт разных персонажей', en:'composite image'},
+ {w:'шуба', level:'B2', pos:'сущ.', emoji:'🧥', ru:'меховая одежда', en:'fur coat'},
+ {w:'рукавицы', level:'B2', pos:'мн. ч.', emoji:'🧤', ru:'варежки', en:'mittens'},
+ {w:'валенки', level:'B1', pos:'мн. ч.', emoji:'🥾', ru:'тёплая обувь из шерсти', en:'valenki, felt boots'},
+ {w:'тройка', level:'B1', pos:'сущ.', emoji:'🐎', ru:'три лошади вместе', en:'troika (three horses)'},
+ {w:'хоровод', level:'B1', pos:'сущ.', emoji:'🤝', ru:'люди держатся за руки и ходят вокруг ёлки', en:'round dance'},
+ {w:'корпоратив', level:'B1', pos:'сущ.', emoji:'🎊', ru:'праздник для сотрудников компании', en:'corporate party'},
+ {w:'куранты', level:'B2', pos:'мн. ч.', emoji:'🕛', ru:'главные часы страны — на Спасской башне Кремля', en:'the Kremlin chimes'},
+ {w:'тост', level:'A2', pos:'сущ.', emoji:'🥂', ru:'слова перед тем, как выпить', en:'toast'},
+ {w:'загадывать желание', level:'B1', pos:'несов. в.', emoji:'🌠', ru:'подумать о мечте, чтобы она сбылась', en:'to make a wish'},
+ {w:'до дна', level:'B1', pos:'выражение', emoji:'🍾', ru:'выпить всё, до конца', en:'to the bottom, bottoms up'}
+];
+
+let curLevel = 'all', curSearch = '';
+
+function renderDict(){
+  const box = document.getElementById('cards');
+  box.innerHTML = '';
+  const list = WORDS.filter(w =>
+    (curLevel === 'all' || w.level === curLevel) &&
+    (w.w.toLowerCase().includes(curSearch) || w.ru.toLowerCase().includes(curSearch) || w.en.toLowerCase().includes(curSearch))
+  );
+  list.forEach(w => {
+    const card = document.createElement('div');
+    card.className = 'word-card lvl-' + w.level;
+    card.tabIndex = 0;
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="card-front">
+          <span class="wc-badge badge-${w.level}">${w.level}</span>
+          <span class="wc-emoji">${w.emoji}</span>
+          <span class="wc-word ${w.level === 'B2' ? 'b2u' : ''}">${w.w}</span>
+          <span class="wc-pos">${w.pos}</span>
+          <span class="wc-tap">↻ нажмите</span>
+        </div>
+        <div class="card-back">
+          <span class="wc-badge badge-${w.level}">${w.level}</span>
+          <strong class="wc-word-sm">${w.w}</strong>
+          <p class="wc-ru">${w.ru}</p>
+          <p class="wc-en">${w.en}</p>
+        </div>
+      </div>`;
+    card.addEventListener('click', () => card.classList.toggle('flipped'));
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.classList.toggle('flipped'); }
+    });
+    box.appendChild(card);
+  });
+  document.getElementById('word-count').textContent = `Показано слов: ${list.length} из ${WORDS.length}`;
+}
+
+document.getElementById('search').addEventListener('input', e => {
+  curSearch = e.target.value.trim().toLowerCase();
+  renderDict();
+});
+document.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.fbtn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  curLevel = b.dataset.level;
+  renderDict();
+}));
+
+renderDict();
+</script>
+</body>
+</html>
